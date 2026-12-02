@@ -1,5 +1,6 @@
-# Render Blueprint. DATABASE_URL and SMTP_URL are entered when the Blueprint is created
-# (a free Neon PostgreSQL connection string and e.g. a Gmail app-password SMTP URL).
+# Render Blueprint. DATABASE_URL, SMTP_URL and MAIL_FROM are entered when the Blueprint is
+# created (e.g. a free Neon PostgreSQL connection string and Brevo SMTP on port 2525, since
+# free Render services block outbound ports 25, 465 and 587).
 services:
   - type: web
     name: quorum
@@ -16,4 +17,6 @@ services:
       - key: MAIL_TRANSPORT
         value: smtp
       - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
         sync: false

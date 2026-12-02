@@ -131,7 +131,7 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all of the abov
 
 ## Deployment
 
-A [`Dockerfile`](Dockerfile) builds one image in which the API also serves the React app (one origin, so the cookie stays first-party). The [Render blueprint](render.yaml) creates the web service and asks for `DATABASE_URL` (any PostgreSQL, e.g. a free Neon database) and `SMTP_URL`. On start the container runs migrations and seeds the demo account if it is missing.
+A [`Dockerfile`](Dockerfile) builds one image in which the API also serves the React app (one origin, so the cookie stays first-party). The [Render blueprint](render.yaml) creates the web service and asks for `DATABASE_URL` (any PostgreSQL, e.g. a free Neon database), `SMTP_URL` and `MAIL_FROM` (a sender the SMTP provider accepts). Free Render services block outbound ports 25, 465 and 587, so use a provider that listens on another port, e.g. Brevo: `smtp://<login>:<smtp-key>@smtp-relay.brevo.com:2525`. On start the container runs migrations and seeds the demo account if it is missing.
 
 | Variable                                  | Purpose                                                         |
 | ----------------------------------------- | --------------------------------------------------------------- |
