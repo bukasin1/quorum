@@ -156,6 +156,13 @@ const QUESTIONS: Seed[] = [
 async function main() {
   // Reset only the demo content so the seed can be re-run safely.
   const demoEmails = USERS.map((u) => u[2]);
+  if (
+    process.argv.includes('--if-empty') &&
+    (await prisma.user.count({ where: { email: { in: [...demoEmails] } } }))
+  ) {
+    console.log('Demo data already present; skipping seed.');
+    return;
+  }
   await prisma.user.deleteMany({ where: { email: { in: [...demoEmails] } } });
 
   for (const [index, [slug, name, description]] of CATEGORIES.entries()) {

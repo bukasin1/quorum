@@ -1,3 +1,5 @@
+# Render Blueprint. DATABASE_URL and SMTP_URL are entered when the Blueprint is created
+# (a free Neon PostgreSQL connection string and e.g. a Gmail app-password SMTP URL).
 services:
   - type: web
     name: quorum
@@ -6,21 +8,12 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
-        fromDatabase: { name: quorum-db, property: connectionString }
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: TRUST_PROXY
         value: '1'
-      - key: APP_URL
-        value: https://quorum.onrender.com
-      # Set MAIL_TRANSPORT=smtp and SMTP_URL to send verification and reset emails.
       - key: MAIL_TRANSPORT
-        value: log
-      - key: CORS_ORIGINS
-        value: https://quorum.onrender.com
-
-databases:
-  - name: quorum-db
-    plan: free
-    databaseName: quorum
-    user: quorum
+        value: smtp
+      - key: SMTP_URL
+        sync: false
