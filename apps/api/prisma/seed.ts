@@ -163,69 +163,75 @@ async function main() {
     console.log('Demo data already present; skipping seed.');
     return;
   }
-  await prisma.user.deleteMany({ where: { email: { in: [...demoEmails] } } });
-
-  for (const [index, [slug, name, description]] of CATEGORIES.entries()) {
-    await prisma.category.upsert({
-      where: { slug },
-      create: { slug, name, description, position: index },
-      update: { name, description, position: index },
-    });
-  }
-  const categories = Object.fromEntries(
-    (await prisma.category.findMany()).map((c) => [c.slug, c.id]),
-  );
-
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
-  const users: Record<string, string> = {};
-  for (const [username, name, email, bio] of USERS) {
-    const user = await prisma.user.create({
-      data: {
-        username,
-        name,
-        email,
-        bio,
-        passwordHash,
-        emailVerifiedAt: daysAgo(30),
-        createdAt: daysAgo(30),
-      },
-    });
-    users[username] = user.id;
-  }
+  // One transaction, so an interrupted seed leaves nothing behind and the next start retries it.
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.user.deleteMany({ where: { email: { in: [...demoEmails] } } });
 
-  for (const q of QUESTIONS) {
-    const createdAt = daysAgo(q.age);
-    const question = await prisma.question.create({
-      data: {
-        title: q.title,
-        body: q.body,
-        categoryId: categories[q.category]!,
-        authorId: users[q.author]!,
-        createdAt,
-        score: q.votes.length,
-        answerCount: q.answers.length,
-        votes: { create: q.votes.map((u) => ({ userId: users[u]!, value: 1 })) },
-      },
-    });
-    for (const [i, a] of q.answers.entries()) {
-      const answer = await prisma.answer.create({
-        data: {
-          body: a.body,
-          questionId: question.id,
-          authorId: users[a.author]!,
-          createdAt: new Date(createdAt.getTime() + (i + 1) * 3_600_000),
-          score: a.votes.length,
-          votes: { create: a.votes.map((u) => ({ userId: users[u]!, value: 1 })) },
-        },
-      });
-      if (a.accepted) {
-        await prisma.question.update({
-          where: { id: question.id },
-          data: { acceptedAnswerId: answer.id },
+      for (const [index, [slug, name, description]] of CATEGORIES.entries()) {
+        await tx.category.upsert({
+          where: { slug },
+          create: { slug, name, description, position: index },
+          update: { name, description, position: index },
         });
       }
-    }
-  }
+      const categories = Object.fromEntries(
+        (await tx.category.findMany()).map((c) => [c.slug, c.id]),
+      );
+
+      const users: Record<string, string> = {};
+      for (const [username, name, email, bio] of USERS) {
+        const user = await tx.user.create({
+          data: {
+            username,
+            name,
+            email,
+            bio,
+            passwordHash,
+            emailVerifiedAt: daysAgo(30),
+            createdAt: daysAgo(30),
+          },
+        });
+        users[username] = user.id;
+      }
+
+      for (const q of QUESTIONS) {
+        const createdAt = daysAgo(q.age);
+        const question = await tx.question.create({
+          data: {
+            title: q.title,
+            body: q.body,
+            categoryId: categories[q.category]!,
+            authorId: users[q.author]!,
+            createdAt,
+            score: q.votes.length,
+            answerCount: q.answers.length,
+            votes: { create: q.votes.map((u) => ({ userId: users[u]!, value: 1 })) },
+          },
+        });
+        for (const [i, a] of q.answers.entries()) {
+          const answer = await tx.answer.create({
+            data: {
+              body: a.body,
+              questionId: question.id,
+              authorId: users[a.author]!,
+              createdAt: new Date(createdAt.getTime() + (i + 1) * 3_600_000),
+              score: a.votes.length,
+              votes: { create: a.votes.map((u) => ({ userId: users[u]!, value: 1 })) },
+            },
+          });
+          if (a.accepted) {
+            await tx.question.update({
+              where: { id: question.id },
+              data: { acceptedAnswerId: answer.id },
+            });
+          }
+        }
+      }
+    },
+    { timeout: 120_000 },
+  );
 
   console.log(`Seeded demo data. Log in with ${brand.demoEmail('demo')} / ${DEMO_PASSWORD}`);
 }
