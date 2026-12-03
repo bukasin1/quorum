@@ -4,6 +4,8 @@ A full-stack community Q&A app in the style of Quora and Stack Overflow. Visitor
 
 **Stack:** React 19 · TypeScript · Vite · TanStack Query · Tailwind CSS 4 · Node.js · Express 5 · PostgreSQL · Prisma · Zod · Nodemailer · sharp · Vitest · Playwright · GitHub Actions · Docker
 
+**Live demo:** https://quorum-il96.onrender.com (free hosting, so the first load after a quiet spell can take about a minute).
+
 ![Question feed](docs/screenshots/feed.png)
 
 > **Demo account** (created by `pnpm db:seed`): `demo@quorum.dev` / `Password123`. The sign-in page has a one-click button for it.
