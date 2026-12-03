@@ -9,7 +9,7 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default('7d'),
   CORS_ORIGINS: z
     .string()
-    .default('http://localhost:5173')
+    .default(process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:5173')
     .transform((v) =>
       v
         .split(',')
@@ -23,11 +23,15 @@ const envSchema = z.object({
   /** Number of reverse proxies in front of the API (Express "trust proxy"); 0 when exposed directly. */
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   /** Public URL of the web app, used for links in emails. */
-  APP_URL: z.string().url().default('http://localhost:5173'),
+  APP_URL: z
+    .string()
+    .url()
+    .default(process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:5173'),
   /** log: print emails to the console; memory: keep them for GET /api/dev/outbox; smtp: send. */
   MAIL_TRANSPORT: z.enum(['log', 'memory', 'smtp']).default('log'),
   SMTP_URL: z.string().optional(),
-  MAIL_FROM: z.string().default(`${brand.name} <no-reply@${brand.slug}.local>`),
+  /** Defaults to the SMTP login when it is an email address (required by Gmail). */
+  MAIL_FROM: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -36,6 +40,14 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const config = parsed.data;
+const smtpUser = parsed.data.SMTP_URL
+  ? decodeURIComponent(new URL(parsed.data.SMTP_URL).username)
+  : '';
+const senderAddress = smtpUser.includes('@') ? smtpUser : `no-reply@${brand.slug}.local`;
+
+export const config = {
+  ...parsed.data,
+  MAIL_FROM: parsed.data.MAIL_FROM ?? `${brand.name} <${senderAddress}>`,
+};
 export const isProduction = config.NODE_ENV === 'production';
 export const secureCookies = config.COOKIE_SECURE ? config.COOKIE_SECURE === 'true' : isProduction;
